@@ -1,0 +1,450 @@
+<html lang="en">
+    <head>
+        <title>Clock Pro</title>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+        <meta description="Clock with layout and sensor controls" />
+        <meta publisher="SignalRGB" />
+        <meta background="true" />
+
+        <meta property="hourFormat" label="Use 24 hour clock" type="boolean" default="false" />
+        <meta property="showAMPM" label="Show AM/PM in 12-hour mode" type="boolean" default="true" />
+        <meta property="showSeconds" label="Show seconds" type="boolean" default="false" />
+        <meta property="showDate" label="Show date" type="boolean" default="true" />
+
+        <meta property="fontFamily" label="Font Family" type="combobox" values="Arial,Segoe UI,Roboto,Monospace" default="Arial" />
+        <meta property="timeFontSize" label="Time Font Size" type="number" min="40" max="220" default="126" />
+        <meta property="dateFontSize" label="Date Font Size" type="number" min="16" max="120" default="40" />
+        <meta property="textColor" label="Text Color" type="color" default="#ffffff" />
+        <meta property="outlineText" label="Outline Text Fields" type="boolean" default="true" />
+
+        <meta property="xOffset" label="Horizontal Offset" type="number" min="-300" max="300" default="0" />
+        <meta property="yOffset" label="Vertical Offset" type="number" min="-300" max="300" default="0" />
+
+        <meta property="showBackgroundImage" label="Show Background Image" type="boolean" default="false" />
+        <meta property="backgroundImageUrl" label="Background Image URL" type="textfield" default="" />
+        <meta property="backgroundImageFit" label="Background Image Fit" type="combobox" values="contain,cover,fill" default="contain" />
+        <meta property="backgroundImageOpacity" label="Background Image Opacity" type="number" min="0" max="100" default="35" />
+        <meta property="backgroundXOffset" label="Background X Offset" type="number" min="-500" max="500" default="0" />
+        <meta property="backgroundYOffset" label="Background Y Offset" type="number" min="-500" max="500" default="0" />
+        <meta property="backgroundScale" label="Background Scale (%)" type="number" min="10" max="300" default="100" />
+        <meta property="animateBackground" label="Animate Background (GIF)" type="boolean" default="true" />
+        <meta property="backgroundRefreshMs" label="Background Refresh (ms)" type="number" min="16" max="1000" default="100" />
+
+        <meta property="showSensor1" label="Show Sensor 1" type="boolean" default="true" />
+        <meta property="sensor1" label="Sensor 1" type="sensor" default="CPU Load" />
+        <meta property="sensor1Label" label="Sensor 1 Label" type="textfield" default="CPU" />
+
+        <meta property="showSensor2" label="Show Sensor 2" type="boolean" default="false" />
+        <meta property="sensor2" label="Sensor 2" type="sensor" default="GPU Load" />
+        <meta property="sensor2Label" label="Sensor 2 Label" type="textfield" default="GPU" />
+
+        <meta property="showFPS" label="Show FPS Slot" type="boolean" default="false" />
+        <meta property="fpsSensor" label="FPS Sensor" type="sensor" default="FPS" />
+        <meta property="fpsLabel" label="FPS Label" type="textfield" default="FPS" />
+
+        <meta property="sensorDecimals" label="Sensor Decimals" type="number" min="0" max="2" default="0" />
+        <meta property="showSensorPanels" label="Sensor Background Panels" type="boolean" default="true" />
+        <meta property="applyThresholds" label="Use Warning/Critical Colors" type="boolean" default="false" />
+        <meta property="warnThreshold" label="Warning Threshold" type="number" min="0" max="100" default="70" />
+        <meta property="critThreshold" label="Critical Threshold" type="number" min="0" max="100" default="90" />
+        <meta property="warnColor" label="Warning Color" type="color" default="#ffcc00" />
+        <meta property="critColor" label="Critical Color" type="color" default="#ff4d4d" />
+
+        <style>
+            :root {
+                --text-color: #ffffff;
+                --time-size: 126px;
+                --date-size: 40px;
+                --x-offset: 0px;
+                --y-offset: 0px;
+                --sensor-panel-opacity: 0.22;
+                --bg-x-offset: 0px;
+                --bg-y-offset: 0px;
+                --bg-scale: 1;
+                --bg-nudge: 0px;
+            }
+
+            body {
+                margin: 0;
+                width: 100vw;
+                height: 100vh;
+                overflow: hidden;
+                background: transparent;
+                color: var(--text-color);
+                font-family: Arial, sans-serif;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                position: relative;
+            }
+
+            .bg-image {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: 100%;
+                height: 100%;
+                transform: translate(-50%, -50%) translate(var(--bg-x-offset), var(--bg-y-offset)) translateX(var(--bg-nudge)) scale(var(--bg-scale));
+                object-position: center center;
+                object-fit: contain;
+                z-index: 1;
+                opacity: 0.35;
+                display: none;
+                will-change: transform;
+            }
+
+            .root {
+                width: 100%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                transform: translate(var(--x-offset), var(--y-offset));
+                position: relative;
+                z-index: 2;
+            }
+
+            .clock {
+                text-align: center;
+                line-height: 1.05;
+            }
+
+            .time {
+                font-size: var(--time-size);
+                font-weight: 800;
+            }
+
+            .date {
+                font-size: var(--date-size);
+                margin-top: 4px;
+            }
+
+            .sensors {
+                display: flex;
+                gap: 8px;
+                margin-top: 14px;
+                flex-wrap: wrap;
+                justify-content: center;
+                max-width: 95%;
+            }
+
+            .chip {
+                display: none;
+                align-items: baseline;
+                gap: 6px;
+                padding: 4px 8px;
+                border-radius: 8px;
+                border: 1px solid rgba(255, 255, 255, 0.25);
+                background: rgba(0, 0, 0, var(--sensor-panel-opacity));
+                font-size: 22px;
+            }
+
+            .chip-label {
+                font-size: 16px;
+                opacity: 0.92;
+            }
+
+            .chip-value {
+                font-weight: 700;
+            }
+
+            .bg-status {
+                position: absolute;
+                left: 8px;
+                bottom: 6px;
+                z-index: 3;
+                font-size: 12px;
+                color: #ff9f43;
+                text-shadow:
+                    1px 1px 0 #000,
+                    -1px 1px 0 #000,
+                    -1px -1px 0 #000,
+                    1px -1px 0 #000;
+                display: none;
+            }
+
+            .outline {
+                text-shadow:
+                    1px 1px 0 #000,
+                    -1px 1px 0 #000,
+                    -1px -1px 0 #000,
+                    1px -1px 0 #000;
+            }
+        </style>
+    </head>
+
+    <body>
+        <img id="bg-image" class="bg-image" alt="Background" />
+        <div id="bg-status" class="bg-status"></div>
+
+        <div class="root">
+            <div class="clock">
+                <div id="time" class="time"></div>
+                <div id="date" class="date"></div>
+            </div>
+
+            <div class="sensors">
+                <div id="chip1" class="chip"><span id="chip1-label" class="chip-label"></span><span id="chip1-value" class="chip-value"></span></div>
+                <div id="chip2" class="chip"><span id="chip2-label" class="chip-label"></span><span id="chip2-value" class="chip-value"></span></div>
+                <div id="chipfps" class="chip"><span id="chipfps-label" class="chip-label"></span><span id="chipfps-value" class="chip-value"></span></div>
+            </div>
+        </div>
+
+        <script>
+            const timeEl = document.getElementById("time");
+            const dateEl = document.getElementById("date");
+            const bgImageEl = document.getElementById("bg-image");
+            const bgStatusEl = document.getElementById("bg-status");
+
+            const chip1El = document.getElementById("chip1");
+            const chip2El = document.getElementById("chip2");
+            const chipFpsEl = document.getElementById("chipfps");
+
+            const chip1LabelEl = document.getElementById("chip1-label");
+            const chip2LabelEl = document.getElementById("chip2-label");
+            const chipFpsLabelEl = document.getElementById("chipfps-label");
+
+            const chip1ValueEl = document.getElementById("chip1-value");
+            const chip2ValueEl = document.getElementById("chip2-value");
+            const chipFpsValueEl = document.getElementById("chipfps-value");
+            let backgroundRefreshTimer = null;
+            let backgroundNudgeToggle = false;
+            let appliedBackgroundUrl = "";
+
+            function setBackgroundStatus(message) {
+                bgStatusEl.textContent = message || "";
+                bgStatusEl.style.display = message ? "block" : "none";
+            }
+
+            function clamp(value, min, max) {
+                return Math.max(min, Math.min(max, value));
+            }
+
+            function normalizeImageUrl(rawUrl) {
+                const value = (rawUrl || "").trim();
+                if (!value) return "";
+
+                if (/^[a-zA-Z]:\\/.test(value)) {
+                    return `file:///${value.replace(/\\/g, "/")}`;
+                }
+
+                if (/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(value)) {
+                    return value;
+                }
+
+                return value;
+            }
+
+            function restartBackgroundRefreshLoop() {
+                if (backgroundRefreshTimer) {
+                    clearInterval(backgroundRefreshTimer);
+                    backgroundRefreshTimer = null;
+                }
+
+                if (!animateBackground || bgImageEl.style.display !== "block") {
+                    document.documentElement.style.setProperty("--bg-nudge", "0px");
+                    return;
+                }
+
+                const interval = clamp(Number(backgroundRefreshMs) || 100, 16, 1000);
+                backgroundRefreshTimer = setInterval(() => {
+                    backgroundNudgeToggle = !backgroundNudgeToggle;
+                    document.documentElement.style.setProperty("--bg-nudge", backgroundNudgeToggle ? "0.01px" : "0px");
+                }, interval);
+            }
+
+            function pickFont(fontName) {
+                if (fontName === "Segoe UI") return "'Segoe UI', sans-serif";
+                if (fontName === "Roboto") return "Roboto, sans-serif";
+                if (fontName === "Monospace") return "Consolas, 'Courier New', monospace";
+                return "Arial, sans-serif";
+            }
+
+            function setTheme() {
+                document.body.style.fontFamily = pickFont(fontFamily);
+                document.documentElement.style.setProperty("--text-color", textColor);
+                document.documentElement.style.setProperty("--time-size", `${Number(timeFontSize) || 126}px`);
+                document.documentElement.style.setProperty("--date-size", `${Number(dateFontSize) || 40}px`);
+                document.documentElement.style.setProperty("--x-offset", `${Number(xOffset) || 0}px`);
+                document.documentElement.style.setProperty("--y-offset", `${Number(yOffset) || 0}px`);
+                document.documentElement.style.setProperty("--sensor-panel-opacity", showSensorPanels ? "0.22" : "0");
+                document.documentElement.style.setProperty("--bg-x-offset", `${Number(backgroundXOffset) || 0}px`);
+                document.documentElement.style.setProperty("--bg-y-offset", `${Number(backgroundYOffset) || 0}px`);
+                document.documentElement.style.setProperty("--bg-scale", `${(Number(backgroundScale) || 100) / 100}`);
+
+                const bgOpacity = clamp(Number(backgroundImageOpacity) || 35, 0, 100) / 100;
+                bgImageEl.style.opacity = `${bgOpacity}`;
+                bgImageEl.style.objectFit = backgroundImageFit || "contain";
+
+                const bgUrl = normalizeImageUrl(backgroundImageUrl);
+
+                if (bgUrl.startsWith("file:///")) {
+                    bgImageEl.style.display = "none";
+                    setBackgroundStatus("Local file blocked. Use HTTPS URL or SignalRGB Media background.");
+                    restartBackgroundRefreshLoop();
+                    return;
+                }
+
+                if (appliedBackgroundUrl !== bgUrl) {
+                    bgImageEl.src = bgUrl;
+                    appliedBackgroundUrl = bgUrl;
+                }
+                bgImageEl.style.display = showBackgroundImage && bgUrl ? "block" : "none";
+                setBackgroundStatus("");
+                restartBackgroundRefreshLoop();
+
+                const chips = [chip1El, chip2El, chipFpsEl];
+                chips.forEach((chip) => {
+                    chip.style.borderColor = showSensorPanels
+                        ? "rgba(255,255,255,0.25)"
+                        : "rgba(255,255,255,0)";
+                });
+
+                const outlineTargets = [
+                    timeEl,
+                    dateEl,
+                    chip1LabelEl,
+                    chip2LabelEl,
+                    chipFpsLabelEl,
+                    chip1ValueEl,
+                    chip2ValueEl,
+                    chipFpsValueEl,
+                ];
+
+                outlineTargets.forEach((el) => {
+                    if (outlineText) {
+                        el.classList.add("outline");
+                    } else {
+                        el.classList.remove("outline");
+                    }
+                });
+            }
+
+            function updateClock() {
+                const now = new Date();
+                let hours = now.getHours();
+                const minutes = now.getMinutes().toString().padStart(2, "0");
+                const seconds = now.getSeconds().toString().padStart(2, "0");
+                let suffix = "";
+
+                if (!hourFormat) {
+                    suffix = showAMPM ? (hours >= 12 ? " PM" : " AM") : "";
+                    hours = hours % 12;
+                    hours = hours ? hours : 12;
+                }
+
+                timeEl.textContent = showSeconds
+                    ? `${hours}:${minutes}:${seconds}${suffix}`
+                    : `${hours}:${minutes}${suffix}`;
+
+                if (showDate) {
+                    const options = { weekday: "long", month: "long", day: "numeric" };
+                    dateEl.textContent = now.toLocaleDateString("pt-BR", options);
+                    dateEl.style.display = "block";
+                } else {
+                    dateEl.style.display = "none";
+                }
+            }
+
+            function formatValue(sensorInfo) {
+                const decimals = Math.max(0, Math.min(2, Number(sensorDecimals) || 0));
+                const value = Number(sensorInfo.value);
+                if (Number.isNaN(value)) {
+                    return `${sensorInfo.value} ${sensorInfo.units || ""}`.trim();
+                }
+                return `${value.toFixed(decimals)} ${sensorInfo.units || ""}`.trim();
+            }
+
+            function pickSensorColor(sensorInfo) {
+                if (!applyThresholds) return textColor;
+                const value = Number(sensorInfo.value);
+                if (Number.isNaN(value)) return textColor;
+
+                const crit = Number(critThreshold) || 90;
+                const warn = Number(warnThreshold) || 70;
+
+                if (value >= crit) return critColor;
+                if (value >= warn) return warnColor;
+                return textColor;
+            }
+
+            function updateSensorChip(chipEl, labelEl, valueEl, enabled, sensorName, customLabel) {
+                if (!enabled) {
+                    chipEl.style.display = "none";
+                    return;
+                }
+
+                const sensorInfo = engine.getSensorValue(sensorName);
+                if (!sensorInfo) {
+                    chipEl.style.display = "none";
+                    return;
+                }
+
+                labelEl.textContent = customLabel && customLabel.trim() ? customLabel.trim() : sensorName;
+                valueEl.textContent = formatValue(sensorInfo);
+                valueEl.style.color = pickSensorColor(sensorInfo);
+                chipEl.style.display = "inline-flex";
+            }
+
+            function updateSensors() {
+                updateSensorChip(chip1El, chip1LabelEl, chip1ValueEl, showSensor1, sensor1, sensor1Label);
+                updateSensorChip(chip2El, chip2LabelEl, chip2ValueEl, showSensor2, sensor2, sensor2Label);
+                updateSensorChip(chipFpsEl, chipFpsLabelEl, chipFpsValueEl, showFPS, fpsSensor, fpsLabel);
+            }
+
+            function refreshAll() {
+                setTheme();
+                updateClock();
+                updateSensors();
+            }
+
+            function onhourFormatChanged() { refreshAll(); }
+            function onshowAMPMChanged() { refreshAll(); }
+            function onshowSecondsChanged() { refreshAll(); }
+            function onshowDateChanged() { refreshAll(); }
+            function onfontFamilyChanged() { refreshAll(); }
+            function ontimeFontSizeChanged() { refreshAll(); }
+            function ondateFontSizeChanged() { refreshAll(); }
+            function ontextColorChanged() { refreshAll(); }
+            function onoutlineTextChanged() { refreshAll(); }
+            function onxOffsetChanged() { refreshAll(); }
+            function onyOffsetChanged() { refreshAll(); }
+            function onshowBackgroundImageChanged() { refreshAll(); }
+            function onbackgroundImageUrlChanged() { refreshAll(); }
+            function onbackgroundImageFitChanged() { refreshAll(); }
+            function onbackgroundImageOpacityChanged() { refreshAll(); }
+            function onbackgroundXOffsetChanged() { refreshAll(); }
+            function onbackgroundYOffsetChanged() { refreshAll(); }
+            function onbackgroundScaleChanged() { refreshAll(); }
+            function onanimateBackgroundChanged() { refreshAll(); }
+            function onbackgroundRefreshMsChanged() { refreshAll(); }
+            function onshowSensor1Changed() { refreshAll(); }
+            function onsensor1Changed() { refreshAll(); }
+            function onsensor1LabelChanged() { refreshAll(); }
+            function onshowSensor2Changed() { refreshAll(); }
+            function onsensor2Changed() { refreshAll(); }
+            function onsensor2LabelChanged() { refreshAll(); }
+            function onshowFPSChanged() { refreshAll(); }
+            function onfpsSensorChanged() { refreshAll(); }
+            function onfpsLabelChanged() { refreshAll(); }
+            function onsensorDecimalsChanged() { refreshAll(); }
+            function onshowSensorPanelsChanged() { refreshAll(); }
+            function onapplyThresholdsChanged() { refreshAll(); }
+            function onwarnThresholdChanged() { refreshAll(); }
+            function oncritThresholdChanged() { refreshAll(); }
+            function onwarnColorChanged() { refreshAll(); }
+            function oncritColorChanged() { refreshAll(); }
+
+            function onReady() {
+                bgImageEl.onload = () => setBackgroundStatus("");
+                bgImageEl.onerror = () => setBackgroundStatus("Background failed to load. Check direct HTTPS image/GIF URL.");
+                refreshAll();
+                setInterval(updateClock, 1000);
+                setInterval(updateSensors, 1000);
+            }
+        </script>
+    </body>
+</html>

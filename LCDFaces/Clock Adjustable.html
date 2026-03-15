@@ -1,0 +1,228 @@
+<html lang="en">
+    <head>
+        <title>Clock Adjustable</title>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+        <meta description="Digital Clock with vertical position control" />
+        <meta publisher="SignalRGB" />
+        <meta background="true" />
+
+        <meta
+            property="hourFormat"
+            label="Use 24 hour clock"
+            type="boolean"
+            default="false"
+        />
+
+        <meta
+            property="showAMPM"
+            label="Show AM/PM in 12-hour mode"
+            type="boolean"
+            default="true"
+        />
+
+        <meta
+            property="showSeconds"
+            label="Show seconds"
+            type="boolean"
+            default="false"
+        />
+
+        <meta
+            property="showDate"
+            label="Show date"
+            type="boolean"
+            default="true"
+        />
+
+        <meta
+            property="textColor"
+            label="Text Color"
+            type="color"
+            default="#ffffff"
+        />
+
+        <meta
+            property="outlineText"
+            label="Outline Text Fields"
+            type="boolean"
+            default="true"
+        />
+
+        <meta
+            property="verticalOffset"
+            label="Vertical offset"
+            type="number"
+            min="-200"
+            max="200"
+            default="0"
+        />
+
+        <style>
+            :root {
+                --text-color: #ffffff;
+                --vertical-offset: 0px;
+            }
+
+            body {
+                margin: 0;
+                padding: 0;
+                height: 100vh;
+                width: 100vw;
+                background: transparent;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                overflow: hidden;
+                font-family: "Arial", sans-serif;
+            }
+
+            .clock-container {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                width: 100%;
+                transform: translateY(var(--vertical-offset));
+            }
+
+            .clock-display {
+                text-align: center;
+            }
+
+            .time-value {
+                font-size: 126px;
+                font-weight: bold;
+                margin-bottom: 5px;
+                color: var(--text-color);
+            }
+
+            .date-value {
+                font-size: 40px;
+                margin: 0;
+                color: var(--text-color);
+            }
+
+            .outline {
+                text-shadow:
+                    1px 1px 0 #000,
+                    -1px 1px 0 #000,
+                    -1px -1px 0 #000,
+                    1px -1px 0 #000;
+            }
+
+            @media (max-width: 600px) {
+                .time-value {
+                    font-size: 80px;
+                }
+
+                .date-value {
+                    font-size: 36px;
+                }
+            }
+
+            @media (max-width: 400px) {
+                .time-value {
+                    font-size: 60px;
+                }
+
+                .date-value {
+                    font-size: 32px;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="clock-container">
+            <div class="clock-display">
+                <div id="time-value" class="time-value"></div>
+                <div id="date-value" class="date-value"></div>
+            </div>
+        </div>
+
+        <script>
+            const timeElement = document.getElementById("time-value");
+            const dateElement = document.getElementById("date-value");
+
+            function updateClock() {
+                const now = new Date();
+                let hours = now.getHours();
+                let minutes = now.getMinutes();
+                let seconds = now.getSeconds();
+                let ampm = "";
+
+                if (!hourFormat) {
+                    ampm = showAMPM ? (hours >= 12 ? " PM" : " AM") : "";
+                    hours = hours % 12;
+                    hours = hours ? hours : 12;
+                }
+
+                minutes = minutes.toString().padStart(2, "0");
+                seconds = seconds.toString().padStart(2, "0");
+
+                if (showSeconds) {
+                    timeElement.textContent = `${hours}:${minutes}:${seconds}${ampm}`;
+                } else {
+                    timeElement.textContent = `${hours}:${minutes}${ampm}`;
+                }
+
+                if (showDate) {
+                    const options = {
+                        weekday: "long",
+                        month: "long",
+                        day: "numeric",
+                    };
+                    dateElement.textContent = now.toLocaleDateString("pt-BR", options);
+                    dateElement.style.display = "block";
+                } else {
+                    dateElement.style.display = "none";
+                }
+            }
+
+            function onhourFormatChanged() {
+                updateClock();
+            }
+
+            function onshowSecondsChanged() {
+                updateClock();
+            }
+
+            function onshowDateChanged() {
+                updateClock();
+            }
+
+            function onshowAMPMChanged() {
+                updateClock();
+            }
+
+            function ontextColorChanged() {
+                document.documentElement.style.setProperty("--text-color", textColor);
+            }
+
+            function onoutlineTextChanged() {
+                const elements = [timeElement, dateElement];
+                elements.forEach((el) => {
+                    if (outlineText === true) {
+                        el.classList.add("outline");
+                    } else {
+                        el.classList.remove("outline");
+                    }
+                });
+            }
+
+            function onverticalOffsetChanged() {
+                const px = Number(verticalOffset) || 0;
+                document.documentElement.style.setProperty("--vertical-offset", `${px}px`);
+            }
+
+            function onReady() {
+                ontextColorChanged();
+                onoutlineTextChanged();
+                onverticalOffsetChanged();
+                updateClock();
+                setInterval(updateClock, 1000);
+            }
+        </script>
+    </body>
+</html>
